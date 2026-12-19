@@ -1,402 +1,604 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>K-STEP</title>
-    
-   <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
-    
-    <script src="https://cdn.tailwindcss.com/3.4.15"></script>
-    
-    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
-    <style>
-        /* --- 1. ベースレイアウト --- */
-        html, body, #root { height: 100%; margin: 0; padding: 0; overflow: hidden; background: #f8fafc; }
-        
-        /* --- 2. テーブルエリア（スクロール領域） --- */
-        .table-container { 
-            flex-grow: 1; 
-            overflow: auto; 
-            position: relative; 
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>K-STEP</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2227%22 fill=%22none%22 stroke=%22%232C5F66%22 stroke-width=%227%22/%3E%3Ctext x=%2233%22 y=%2244%22 text-anchor=%22middle%22 font-family=%22Arial Black,Arial,sans-serif%22 font-weight=%22900%22 font-size=%2234%22 fill=%22%232C5F66%22%3EK%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<style>
+:root{
+  --paper:#EEF2F0; --surface:#FFFFFF; --ink:#1E2B2F; --muted:#66777C; --faint:#9AA8AC;
+  --line:#D9E1DE; --line-strong:#B9C6C2; --brand:#2C5F66; --brand-ink:#FFFFFF;
+  --good:#2F7BA8; --good-bg:#E4F0F7;
+  --warn:#BD7F0F; --warn-bg:#FBF0D9;
+  --bad:#B23A3A;  --bad-bg:#F8E1DF;
+  --rec:#3E8A57;  --rec-bg:#E2F1E6;
+  --date-w:96px; --time-w:40px;
+  font-family:"Zen Kaku Gothic New",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body,#root{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 
-        /* stickyを正常に機能させるための必須設定 */
-        table { border-collapse: separate; border-spacing: 0; }
+/* ---- logo: letters climb like steps ---- */
+.logo{display:inline-flex;align-items:flex-end;font-weight:900;letter-spacing:-.02em;line-height:1;color:var(--brand);-webkit-text-stroke:.03em currentColor;paint-order:stroke fill}
+.logo span{display:inline-block}
+.logo .k{font-size:.74em;width:1.42em;height:1.42em;border:.13em solid currentColor;border-radius:50%;display:inline-grid;place-items:center;padding-left:.04em;margin-right:.1em;-webkit-text-stroke:.04em currentColor}
+.logo .s1{transform:translateY(0)} .logo .s2{transform:translateY(-.14em)}
+.logo .s3{transform:translateY(-.28em)} .logo .s4{transform:translateY(-.42em)}
+.logo-sm{font-size:22px;padding-top:8px}
+.logo-lg{font-size:clamp(64px,14vw,132px)}
 
-        /* --- 3. 行の固定 (上部のヘッダー) --- */
-        .header-row-1 th {
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            height: 32px; /* ズレ防止のため高さを固定 */
-            box-sizing: border-box;
-        }
+/* ---- login ---- */
+.login{min-height:100%;display:grid;place-items:center;padding:32px}
+.login-inner{max-width:480px}
+.login p{margin:28px 0 32px;color:var(--muted);font-size:16px;line-height:1.9}
+.login .stairs span{opacity:0;animation:climb .5s cubic-bezier(.2,.7,.2,1) forwards}
+.login .stairs span:nth-child(1){animation-delay:.05s}.login .stairs span:nth-child(2){animation-delay:.1s}
+.login .stairs span:nth-child(3){animation-delay:.18s}.login .stairs span:nth-child(4){animation-delay:.26s}
+.login .stairs span:nth-child(5){animation-delay:.34s}.login .stairs span:nth-child(6){animation-delay:.42s}
+@keyframes climb{from{opacity:0;translate:0 .3em}to{opacity:1;translate:0 0}}
+.g-btn{display:inline-flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line-strong);border-radius:999px;padding:12px 26px;font-weight:700}
+.g-btn:hover{border-color:var(--brand)}
 
-        .header-row-2 th {
-            position: sticky;
-            top: 32px; /* header-row-1の高さとピッタリ合わせる */
-            z-index: 90; 
-        }
+/* ---- shell ---- */
+.app{display:flex;flex-direction:column;height:100%}
+.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.month{display:flex;align-items:center;gap:2px}
+.month h2{margin:0 6px;font-size:18px;font-weight:700;min-width:7.5em;text-align:center;font-variant-numeric:tabular-nums}
+.icon-btn{width:32px;height:32px;border:0;background:transparent;border-radius:8px;color:var(--muted);font-size:16px}
+.icon-btn:hover{background:var(--paper);color:var(--ink)}
+.month .today-link{border:0;background:none;color:var(--brand);font-size:13px;font-weight:700;padding:4px 8px;border-radius:6px}
+.month .today-link:hover{background:var(--paper)}
+.actions{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.btn{border:1px solid var(--line-strong);background:var(--surface);border-radius:8px;padding:7px 14px;font-weight:700;font-size:13px;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.primary:hover{background:#224b51}
+.btn.ghost{border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink);background:var(--paper)}
+.who{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.who img{width:26px;height:26px;border-radius:50%}
 
-        /* --- 4. 列の固定 (左側の列) --- */
-        .sticky-col-1 {
-            position: sticky;
-            left: 0;
-            z-index: 80;
-            width: 110px; /* 日付列の幅 */
-            min-width: 110px;
-        }
+.summary{display:flex;flex-wrap:wrap;gap:6px 22px;padding:10px 20px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
+.summary b{color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums;margin:0 2px}
+.summary .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
 
-        .sticky-col-2 {
-            position: sticky;
-            left: 110px; /* sticky-col-1の幅とピッタリ合わせる */
-            z-index: 80;
-            width: 60px; /* 時間列の幅 */
-            min-width: 60px;
-        }
+/* ---- grid ---- */
+.sheet{flex:1;overflow:auto;padding:16px 20px 40px}
+table.grid{border-collapse:separate;border-spacing:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;font-size:12px}
+.grid th,.grid td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0}
+.grid thead th{position:sticky;background:var(--surface);z-index:5}
+.grid thead tr.r1 th{top:0;height:30px;font-size:12px;font-weight:700;padding:0 8px;text-align:left;border-bottom:3px solid currentColor}
+.grid thead tr.r2 th{top:30px;border-bottom:1px solid var(--line-strong)}
+.grid thead tr.r1 th.c-cond{color:var(--ink)}
+.grid thead tr.r1 th.c-good{color:var(--good)} .grid thead tr.r1 th.c-warn{color:var(--warn)}
+.grid thead tr.r1 th.c-bad{color:var(--bad)}   .grid thead tr.r1 th.c-rec{color:var(--rec)}
+.vt{writing-mode:vertical-rl;text-orientation:upright;height:128px;padding:10px 0 8px;font-weight:500;font-size:12px;letter-spacing:.04em;width:34px;min-width:34px;text-align:start;color:var(--ink)}
+.vt.cond{width:44px;min-width:44px}
+.col-date{position:sticky;left:0;z-index:4;width:var(--date-w);min-width:var(--date-w);background:var(--surface)}
+.col-time{position:sticky;left:var(--date-w);z-index:4;width:var(--time-w);min-width:var(--time-w);background:var(--surface);box-shadow:inset -1px 0 0 var(--line-strong)}
+thead .col-date,thead .col-time{z-index:8}
+.grid thead tr.r1 th.col-date,.grid thead tr.r1 th.col-time{color:var(--muted);border-bottom:1px solid var(--line-strong);vertical-align:bottom;padding:8px}
+.grid tbody.day tr:first-child td{border-top:2px solid var(--line-strong)}
+.grid tbody.day:first-of-type tr:first-child td{border-top:0}
+.grid tbody tr:hover td:not(.col-date){background-color:#F6F9F8}
 
-        /* --- 5. 左上コーナーの固定 (行と列の交差部分) --- */
-        thead .sticky-col-1, 
-        thead .sticky-col-2 {
-            z-index: 120; /* 縦横スクロールで最前面へ */
-        }
+.date-cell{vertical-align:top;padding:8px 8px 6px}
+.date-cell .md{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.date-cell .wd{font-size:12px;color:var(--muted);margin-left:3px}
+.date-cell.is-today{box-shadow:inset 4px 0 0 var(--brand)}
+.date-cell.is-today .md{color:var(--brand)}
+.date-cell input{margin-top:6px;width:100%;font-size:11px;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--faint);padding:1px 2px}
+.date-cell input:hover,.date-cell input:focus{border-color:var(--line-strong);color:var(--ink)}
+.time-cell{text-align:center;font-weight:700;font-size:13px;color:var(--muted)}
 
-        /* --- 6. その他装飾 --- */
-        .vertical-text { writing-mode: vertical-rl; height: 140px; font-weight: normal; font-size: 11px; padding: 10px 2px; text-align: left; }
-        tr:hover td { background-color: #f1f5f9; }
-        input[type="date"]::-webkit-inner-spin-button { display: none; }
-        .logo-text { letter-spacing: -0.05em; font-family: 'Inter', system-ui, sans-serif; }
-    </style>
+.score{width:44px;height:36px;border:0;text-align:center;text-align-last:center;appearance:none;-webkit-appearance:none;font-weight:700;font-size:14px;background:transparent;font-variant-numeric:tabular-nums}
+.score.v0{color:var(--faint)}
+.score.v1{background:#DCE4E6}.score.v2{background:#E6ECEC}.score.v3{background:#F1F4F3}
+.score.v4{background:#E1EEF0}.score.v5{background:#CFE5E8;color:var(--brand)}
+
+.stamp{display:block;width:34px;height:36px;border:0;background:transparent;position:relative}
+.stamp::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:1.5px solid transparent;transition:transform .12s ease}
+.stamp:hover::after{border-color:var(--line-strong)}
+.stamp.on::after{transform:scale(1.15)}
+.stamp.good.on{background:var(--good-bg)} .stamp.good.on::after{background:var(--good);border-color:var(--good)}
+.stamp.warn.on{background:var(--warn-bg)} .stamp.warn.on::after{background:var(--warn);border-color:var(--warn)}
+.stamp.bad.on{background:var(--bad-bg)}   .stamp.bad.on::after{background:var(--bad);border-color:var(--bad)}
+.stamp.rec.on{background:var(--rec-bg)}   .stamp.rec.on::after{background:var(--rec);border-color:var(--rec)}
+
+.note{width:240px;min-width:240px}
+.note input{width:100%;height:36px;border:0;background:transparent;padding:0 10px;font-size:13px}
+.note input::placeholder{color:#C3CCCA}
+.del{width:36px;height:36px;border:0;background:transparent;color:#C3CCCA;font-size:13px}
+.del:hover{color:var(--bad)}
+
+.empty{max-width:420px;padding:56px 8px;color:var(--muted)}
+.empty h3{color:var(--ink);font-size:18px;margin:0 0 8px}
+.empty .btn{margin-top:18px}
+
+/* ---- dialogs ---- */
+.scrim{position:fixed;inset:0;background:rgba(30,43,47,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.dialog{background:var(--surface);border-radius:14px;width:100%;max-width:760px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(30,43,47,.25);animation:pop .16s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.dialog header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line)}
+.dialog header h2{margin:0;font-size:18px}
+.dialog .body{padding:18px 22px;overflow:auto}
+.dialog footer{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;padding:14px 22px;border-top:1px solid var(--line)}
+.dialog footer .hint{margin-right:auto;font-size:12px;color:var(--muted)}
+
+.cat{margin-bottom:22px}
+.cat h3{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px}
+.cat h3 i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.item{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:#FAFBFB}
+.item input{flex:1;min-width:0;border:0;background:transparent;padding:7px 9px;font-size:13px}
+.item button{border:0;background:transparent;color:var(--faint);width:28px;height:30px}
+.item button:hover{color:var(--bad)}
+.add-item{border:1px dashed var(--line-strong);border-radius:8px;background:transparent;color:var(--muted);font-size:13px;padding:7px 9px;text-align:left}
+.add-item:hover{color:var(--brand);border-color:var(--brand)}
+.note-text{font-size:12px;color:var(--muted);margin:0 0 18px}
+
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:9px;padding:3px;gap:3px;margin-bottom:14px}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:6px;font-size:13px;font-weight:700;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}
+.meta{font-size:13px;color:var(--muted);margin:0 0 10px}
+.meta b{color:var(--ink);font-variant-numeric:tabular-nums}
+pre.preview{margin:0;background:#F4F7F6;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:11.5px;line-height:1.55;max-height:42vh;overflow:auto;white-space:pre-wrap;word-break:break-all;font-family:ui-monospace,Consolas,monospace}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;z-index:60;animation:pop .16s ease-out}
+
+@media (max-width:720px){
+  :root{--date-w:78px;--time-w:34px}
+  .topbar{padding:10px 12px}
+  .actions{margin-left:0;width:100%}
+  .sheet{padding:10px 8px 32px}
+  .summary{padding:8px 12px}
+  .note{width:180px;min-width:180px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.login .stairs span{opacity:1}}
+</style>
 </head>
-<body class="bg-slate-50 text-slate-800">
-    <div id="root"></div>
+<body>
+<div id="root"></div>
 
-    <script type="text/babel">
-        // グローバル変数を参照
-        const { useState, useEffect, useMemo } = window.React;
-        const { createRoot } = window.ReactDOM;
+<script type="text/babel">
+const { useState, useEffect, useMemo, useRef } = React;
 
-        // Firebase初期化
-        const firebaseConfig = {
-            apiKey: "AIzaSyAlHizRGdtO-DiqP72zfm8CfPN72lMF6uE",
-            authDomain: "k-step-3918.firebaseapp.com",
-            projectId: "k-step-3918",
-            storageBucket: "k-step-3918.firebasestorage.app",
-            messagingSenderId: "538203712492",
-            appId: "1:538203712492:web:9f52d031d028852f432ec9"
-        };
+// ---- Firebase（既存のデータベースをそのまま使用）----
+// 接続設定は config.js に分離（index.html にキーを書かない）
+const CONFIG = window.KSTEP_CONFIG;
+if (!CONFIG || !CONFIG.firebase || !CONFIG.firebase.apiKey) {
+  document.getElementById('root').innerHTML = '<p style="padding:32px;max-width:560px">config.js が見つからないか、中身が空です。config.example.js をコピーして config.js を作り、Firebase の設定値を入れてください。</p>';
+  throw new Error('config.js missing');
+}
+if (!firebase.apps.length) firebase.initializeApp(CONFIG.firebase);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const googleProvider = new firebase.auth.GoogleAuthProvider();
 
-        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        const auth = firebase.auth();
-        const db = firebase.firestore();
-        const googleProvider = new firebase.auth.GoogleAuthProvider();
+// 初めてログインした人は項目なしで始める（自分で項目設定から登録する）
+const emptySettings = { conditions: [], goodSigns: [], warningSigns: [], badSigns: [], recoveryItems: [] };
+// 以前の版の既定項目。設定を一度も保存していない既存ユーザー（記録あり）にだけ引き継ぐ
+const legacySettings = {
+  conditions: ['気分', '睡眠', '食事', 'ストレス'],
+  goodSigns: ['まあいいか', '心に余裕がある', '適度な身だしなみ', '入浴が心地よい', '同じ時間に起きる', '適度な寝だめ'],
+  warningSigns: ['満腹感がない', '過眠', '何も考えられない', '言葉数が少ない', 'やけ食い', '字が乱雑になる', '収納癖が出る'],
+  badSigns: ['眠気を全く感じない', '物音に過敏', '家族を敵視', '散財・遠方へ行く', 'やることが多い', '脱着衣が激しい', '全能感'],
+  recoveryItems: ['コーヒー', 'スキンケア', 'マインドフルネス']
+};
 
-        
+// settings のキー と records 側のフィールド名の対応
+const CATS = [
+  { key: 'goodSigns',     field: 'goodSigns',    label: '良好',     cls: 'good', color: 'var(--good)' },
+  { key: 'warningSigns',  field: 'warningSigns', label: '注意',     cls: 'warn', color: 'var(--warn)' },
+  { key: 'badSigns',      field: 'badSigns',     label: '悪化',     cls: 'bad',  color: 'var(--bad)'  },
+  { key: 'recoveryItems', field: 'recovery',     label: 'リカバリ', cls: 'rec',  color: 'var(--rec)'  },
+];
+const TIME_ORDER = { '朝': 1, '昼': 2, '晩': 3 };
+const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
+const EXPORT_DAYS = 30;
 
-        const defaultSettings = {
-            conditions: ['気分', '睡眠', '食事', 'ストレス'],
-            goodSigns: ['まあいいか', '心に余裕がある', '適度な身だしなみ', '入浴が心地よい', '同じ時間に起きる', '適度な寝だめ'],
-            warningSigns: ['満腹感がない', '過眠', '何も考えられない', '言葉数が少ない', 'やけ食い', '字が乱雑になる', '収納癖が出る'],
-            badSigns: ['眠気を全く感じない', '物音に過敏', '家族を敵視', '散財・遠方へ行く', 'やることが多い', '脱着衣が激しい', '全能感'],
-            recoveryItems: ['コーヒー', 'スキンケア', 'マインドフルネス']
-        };
+// ---- 日付ヘルパー（toISOString は UTC になり朝9時前に前日扱いになるためローカル日付で作る）----
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayStr = () => ymd(new Date());
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const shiftMonth = (ym, delta) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + delta, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+const monthEnd = ym => { const [y, m] = ym.split('-').map(Number); return ymd(new Date(y, m, 0)); };
+const sortRecords = list => [...list].sort((a, b) =>
+  (a.date || '').localeCompare(b.date || '') || (TIME_ORDER[a.time] || 0) - (TIME_ORDER[b.time] || 0));
 
-        // --- 2. Webhook送信関数 ---
-        const sendWebhook = async (user, item, category, date, time) => {
-            const WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbytlY6cfT8kpBEMUCrHebFlVHHWQAbR6v9-XnP1RIT3S3p_G1nnFM2eTiLARVKBu5DD5A/exec"; 
-            
-            if (!WEBHOOK_URL.startsWith("http")) return;
+// ---- 注意・悪化サインの通知（既存の Apps Script Webhook）----
+const WEBHOOK_URL = CONFIG.webhookUrl || '';
+const sendWebhook = async (user, item, category, date, time) => {
+  if (!WEBHOOK_URL.startsWith('http')) return;
+  try {
+    await fetch(WEBHOOK_URL, {
+      method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user: user.email, type: category === 'warningSigns' ? '注意サイン' : '悪化サイン', detail: item, date, time })
+    });
+  } catch (e) { console.error('Webhook送信エラー:', e); }
+};
 
-            try {
-                await fetch(WEBHOOK_URL, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        user: user.email,
-                        type: category === 'warningSigns' ? "注意サイン" : "悪化サイン",
-                        detail: item,
-                        date: date,
-                        time: time
-                    })
-                });
-                console.log("Webhook送信完了:", item);
-            } catch (e) { console.error("Webhook送信エラー:", e); }
-        };
+// ---- AI 分析用 JSON（1か月分だけ・空欄は省略して短くする）----
+function buildExport(records, settings, from, to) {
+  const rows = sortRecords(records.filter(r => r.date && r.date >= from && r.date <= to));
+  const out = [];
+  rows.forEach(r => {
+    const o = { 日付: r.date, 時間: r.time };
+    const cond = {};
+    settings.conditions.forEach(c => { const v = r.conditions?.[c]; if (v) cond[c] = Number(v); });
+    if (Object.keys(cond).length) o.状態 = cond;
+    CATS.forEach(c => {
+      const hit = settings[c.key].filter(item => r[c.field]?.[item]);
+      if (hit.length) o[c.label] = hit;
+    });
+    if (r.note && r.note.trim()) o.備考 = r.note.trim();
+    if (Object.keys(o).length > 2) out.push(o);  // 何も入力のない行は送らない
+  });
+  const head = {
+    app: 'K-STEP 体調管理ログ',
+    期間: `${from} 〜 ${to}`,
+    指示: 'この1か月の記録から、気分・睡眠・食事・ストレスの波、注意/悪化サインが出る前後の傾向、リカバリ行動の効果、備考に見られるパターンを分析してください。',
+    状態の尺度: '1(低い)〜5(高い)。記載のない項目は未入力',
+    項目一覧: Object.fromEntries([['状態', settings.conditions], ...CATS.map(c => [c.label, settings[c.key]])]),
+  };
+  // 1記録1行にして、読みやすさと短さを両立
+  const headLines = Object.entries(head).map(([k, v]) => ` ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
+  const body = out.map(o => '  ' + JSON.stringify(o)).join(',\n');
+  const text = '{\n' + headLines.join(',\n') + ',\n "記録": [\n' + body + '\n ]\n}';
+  return { text, count: out.length };
+}
 
-        // --- 3. アプリ本体 ---
-        function App() {
-            const [user, setUser] = useState(null);
-            const [currentMonth, setCurrentMonth] = useState(() => {
-                const now = new Date();
-                return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-            });
-            const [allRecords, setAllRecords] = useState([]);
-            const [settings, setSettings] = useState(defaultSettings);
-            const [isConfigOpen, setIsConfigOpen] = useState(false);
+// ---- 小さな部品 ----
+function Logo({ size = 'sm', animate }) {
+  return (
+    <span className={`logo logo-${size} ${animate ? 'stairs' : ''}`} aria-label="K-STEP">
+      <span className="k">K</span>
+      <span className="s1">S</span><span className="s2">T</span><span className="s3">E</span><span className="s4">P</span>
+    </span>
+  );
+}
 
-            useEffect(() => {
-                const unsubscribe = auth.onAuthStateChanged(u => setUser(u));
-                return () => unsubscribe();
-            }, []);
+function NoteCell({ value, onSave }) {
+  const [v, setV] = useState(value || '');
+  const timer = useRef(null);
+  const focused = useRef(false);
+  useEffect(() => { if (!focused.current) setV(value || ''); }, [value]);
+  const commit = next => { clearTimeout(timer.current); if (next !== (value || '')) onSave(next); };
+  return (
+    <input value={v} placeholder="メモ" aria-label="備考"
+      onFocus={() => (focused.current = true)}
+      onChange={e => { const n = e.target.value; setV(n); clearTimeout(timer.current); timer.current = setTimeout(() => commit(n), 800); }}
+      onBlur={() => { focused.current = false; commit(v); }} />
+  );
+}
 
-            useEffect(() => {
-                if (!user) return;
-                db.collection("users").doc(user.uid).collection("config").doc("settings").get().then(doc => {
-                    if (doc.exists) setSettings(doc.data());
-                });
-                const unsubscribe = db.collection("users").doc(user.uid).collection("records").onSnapshot(snap => {
-                    setAllRecords(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-                });
-                return () => unsubscribe();
-            }, [user]);
+function Dialog({ title, onClose, children, footer }) {
+  useEffect(() => {
+    const k = e => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <div className="scrim" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+      <div className="dialog" role="dialog" aria-modal="true" aria-label={title}>
+        <header><h2>{title}</h2><button className="icon-btn" onClick={onClose} aria-label="閉じる">✕</button></header>
+        <div className="body">{children}</div>
+        <footer>{footer}</footer>
+      </div>
+    </div>
+  );
+}
 
-            const filteredRecords = useMemo(() => {
-                return allRecords.filter(r => r.date?.startsWith(currentMonth)).sort((a,b) => {
-                    if (a.date !== b.date) return a.date.localeCompare(b.date);
-                    const order = { '朝': 1, '昼': 2, '晩': 3 };
-                    return (order[a.time] || 0) - (order[b.time] || 0);
-                });
-            }, [allRecords, currentMonth]);
+function SettingsDialog({ settings, onSave, onClose }) {
+  const [draft, setDraft] = useState(() => JSON.parse(JSON.stringify(settings)));
+  const groups = [{ key: 'conditions', label: '状態（1〜5で記録）', color: 'var(--ink)' }, ...CATS.map(c => ({ key: c.key, label: c.label, color: c.color }))];
+  const setItem = (key, idx, val) => setDraft(d => ({ ...d, [key]: d[key].map((x, i) => i === idx ? val : x) }));
+  const removeItem = (key, idx) => setDraft(d => ({ ...d, [key]: d[key].filter((_, i) => i !== idx) }));
+  const addItem = key => setDraft(d => ({ ...d, [key]: [...d[key], ''] }));
+  const save = () => {
+    const cleaned = Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, Array.isArray(v) ? [...new Set(v.map(s => s.trim()).filter(Boolean))] : v]));
+    onSave(cleaned);
+  };
+  return (
+    <Dialog title="記録する項目" onClose={onClose}
+      footer={<><button className="btn ghost" onClick={onClose}>キャンセル</button><button className="btn primary" onClick={save}>保存</button></>}>
+      <p className="note-text">項目名を変えると、変える前の名前で付けたチェックは表に出なくなります（データは残ります）。</p>
+      {groups.map(g => (
+        <section className="cat" key={g.key}>
+          <h3><i style={{ background: g.color }} />{g.label}</h3>
+          <div className="items">
+            {draft[g.key].map((item, idx) => (
+              <div className="item" key={idx}>
+                <input value={item} onChange={e => setItem(g.key, idx, e.target.value)} aria-label={`${g.label}の項目`} />
+                <button onClick={() => removeItem(g.key, idx)} aria-label={`${item}を削除`}>✕</button>
+              </div>
+            ))}
+            <button className="add-item" onClick={() => addItem(g.key)}>＋ 項目を追加</button>
+          </div>
+        </section>
+      ))}
+    </Dialog>
+  );
+}
 
-            const updateRecord = async (id, field, value, subField) => {
-                const record = allRecords.find(r => r.id === id);
-                let updated = { ...record };
-                if (subField) updated[field] = { ...record[field], [subField]: value };
-                else updated[field] = value;
-                await db.collection("users").doc(user.uid).collection("records").doc(id).set(updated);
-            };
+function ExportDialog({ records, settings, currentMonth, onClose, toast }) {
+  const [mode, setMode] = useState('recent');
+  const range = useMemo(() => {
+    if (mode === 'recent') {
+      const end = new Date(); const start = new Date(); start.setDate(end.getDate() - (EXPORT_DAYS - 1));
+      return { from: ymd(start), to: ymd(end) };
+    }
+    return { from: `${currentMonth}-01`, to: monthEnd(currentMonth) };
+  }, [mode, currentMonth]);
+  const { text, count } = useMemo(() => buildExport(records, settings, range.from, range.to), [records, settings, range]);
+  const [y, m] = currentMonth.split('-').map(Number);
 
-            const toggleSign = async (id, category, item) => {
-                const record = allRecords.find(r => r.id === id);
-                const newValue = !record[category]?.[item];
-                const updated = { ...record, [category]: { ...record[category], [item]: newValue } };
-                
-                await db.collection("users").doc(user.uid).collection("records").doc(id).set(updated);
+  const copy = () => navigator.clipboard.writeText(text)
+    .then(() => toast('コピーしました。AI にそのまま貼り付けてください'))
+    .catch(() => toast('コピーできませんでした。「ファイルを保存」を使ってください'));
+  const download = () => {
+    const blob = new Blob([text], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `k-step_${range.from}_${range.to}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('ファイルを保存しました');
+  };
 
-                if (newValue && (category === 'warningSigns' || category === 'badSigns')) {
-                    sendWebhook(user, item, category, record.date, record.time);
-                }
-            };
+  return (
+    <Dialog title="AI 分析用 JSON" onClose={onClose}
+      footer={<>
+        <span className="hint">出力するのは1か月分だけです</span>
+        <button className="btn" onClick={download} disabled={!count}>ファイルを保存</button>
+        <button className="btn primary" onClick={copy} disabled={!count}>コピー</button>
+      </>}>
+      <div className="seg" role="group" aria-label="期間">
+        <button aria-pressed={mode === 'recent'} onClick={() => setMode('recent')}>直近30日</button>
+        <button aria-pressed={mode === 'month'} onClick={() => setMode('month')}>{y}年{m}月</button>
+      </div>
+      <p className="meta">{range.from} 〜 {range.to}　記録 <b>{count}</b> 件　<b>{text.length.toLocaleString()}</b> 文字</p>
+      {count
+        ? <pre className="preview">{text}</pre>
+        : <p className="meta">この期間に入力済みの記録がありません。期間を切り替えるか、先に記録を付けてください。</p>}
+    </Dialog>
+  );
+}
 
-            const deleteRecord = async (id) => {
-                if(confirm("この記録を削除しますか？")) {
-                    await db.collection("users").doc(user.uid).collection("records").doc(id).delete();
-                }
-            };
+// ---- 本体 ----
+function App() {
+  const [user, setUser] = useState(undefined);
+  const [currentMonth, setCurrentMonth] = useState(() => todayStr().slice(0, 7));
+  const [allRecords, setAllRecords] = useState([]);
+  const [settings, setSettings] = useState(emptySettings);
+  const [settingsReady, setSettingsReady] = useState(false);
+  const [dialog, setDialog] = useState(null);
+  const [toastMsg, setToastMsg] = useState('');
+  const toastTimer = useRef(null);
+  const toast = msg => { setToastMsg(msg); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToastMsg(''), 2600); };
 
-            const addRecordGroup = () => {
-                const today = new Date().toISOString().split('T')[0];
-                ['朝', '昼', '晩'].forEach(t => {
-                    const id = `${Date.now()}-${t}`;
-                    db.collection("users").doc(user.uid).collection("records").doc(id).set({
-                        date: today, time: t, conditions: {}, goodSigns: {}, warningSigns: {}, badSigns: {}, recovery: {}, note: ''
-                    });
-                });
-            };
+  useEffect(() => auth.onAuthStateChanged(u => setUser(u)), []);
 
-            // --- AI分析用データのエクスポート処理 ---
-            const handleExportNotebookLM = () => {
-                if (allRecords.length === 0) {
-                    alert("分析するデータがありません。");
-                    return;
-                }
+  const col = () => db.collection('users').doc(user.uid).collection('records');
+  const settingsDoc = () => db.collection('users').doc(user.uid).collection('config').doc('settings');
 
-                // 全データを日付と時間でソート
-                const sortedRecords = [...allRecords].sort((a, b) => {
-                    if (a.date !== b.date) return (a.date || "").localeCompare(b.date || "");
-                    const order = { '朝': 1, '昼': 2, '晩': 3 };
-                    return (order[a.time] || 0) - (order[b.time] || 0);
-                });
+  useEffect(() => {
+    if (!user) return;
+    setSettingsReady(false);
+    (async () => {
+      const doc = await settingsDoc().get();
+      if (doc.exists) {
+        setSettings({ ...emptySettings, ...doc.data() });
+      } else {
+        // 設定は未保存だが記録がある＝以前の版の既定項目で使っていた人。項目を引き継いで保存する
+        const existing = await col().limit(1).get();
+        if (!existing.empty) { setSettings(legacySettings); settingsDoc().set(legacySettings); }
+        else setSettings(emptySettings);
+      }
+      setSettingsReady(true);
+    })().catch(e => { console.error('設定の読み込みエラー:', e); setSettingsReady(true); });
+    return col().onSnapshot(snap => setAllRecords(snap.docs.map(d => ({ id: d.id, ...d.data() }))));
+  }, [user]);
 
-                let output = "# K-STEP 体調管理ログデータ\n";
-                output += `出力日: ${new Date().toLocaleDateString()}\n`;
-                output += "このデータをもとに、気分の波やストレスの相関、特定のサインが出たときの備考の傾向を分析してください。\n\n";
+  const monthRecords = useMemo(() => sortRecords(allRecords.filter(r => r.date?.startsWith(currentMonth))), [allRecords, currentMonth]);
+  const days = useMemo(() => {
+    const map = new Map();
+    monthRecords.forEach(r => { if (!map.has(r.date)) map.set(r.date, []); map.get(r.date).push(r); });
+    return [...map.entries()];
+  }, [monthRecords]);
 
-                sortedRecords.forEach(r => {
-                    output += `## [${r.date || '日付未設定'} ${r.time || ''}]\n`;
-                    
-                    // 状態項目 (1〜5)
-                    settings.conditions.forEach(c => {
-                        output += `- ${c}: ${r.conditions?.[c] || '未設定'} / 5\n`;
-                    });
+  const stats = useMemo(() => {
+    const count = field => monthRecords.reduce((n, r) => n + Object.values(r[field] || {}).filter(Boolean).length, 0);
+    return { days: days.length, warn: count('warningSigns'), bad: count('badSigns'), rec: count('recovery') };
+  }, [monthRecords, days]);
 
-                    // 各チェック項目を抽出する関数
-                    const getCheckedItems = (categoryKey) => {
-                        return settings[categoryKey].filter(item => r[categoryKey]?.[item]).map(item => `[${item}]`);
-                    };
+  const itemCount = settings.conditions.length + CATS.reduce((n, c) => n + settings[c.key].length, 0);
 
-                    const good = getCheckedItems('goodSigns');
-                    const warning = getCheckedItems('warningSigns');
-                    const bad = getCheckedItems('badSigns');
-                    const recovery = getCheckedItems('recoveryItems');
-                    
-                    const allSigns = [...good, ...warning, ...bad, ...recovery];
-                    output += `- チェック項目: ${allSigns.length > 0 ? allSigns.join(', ') : 'なし'}\n`;
-                    
-                    // 備考
-                    output += `- 備考: ${r.note || '特記事項なし'}\n\n`;
-                });
+  const updateField = (id, patch) => col().doc(id).set(patch, { merge: true });
 
-                // クリップボードへコピー
-                navigator.clipboard.writeText(output).then(() => {
-                    alert("NotebookLM用のデータをクリップボードにコピーしました！\nNotebookLMの「ソースを追加」から「テキスト」を選んで貼り付けてください。");
-                }).catch(err => {
-                    console.error("コピー失敗:", err);
-                    alert("コピーに失敗しました。ブラウザの権限を確認してください。");
-                });
-            };
-            // ----------------------------------------
+  const setCondition = (r, key, value) => updateField(r.id, { conditions: { ...(r.conditions || {}), [key]: value } });
 
-            const login = () => auth.signInWithPopup(googleProvider);
-            const logout = () => { if(confirm("ログアウトしますか？")) auth.signOut(); };
+  const toggleSign = (r, field, item, settingsKey) => {
+    const next = !r[field]?.[item];
+    updateField(r.id, { [field]: { ...(r[field] || {}), [item]: next } });
+    if (next && (settingsKey === 'warningSigns' || settingsKey === 'badSigns')) sendWebhook(user, item, settingsKey, r.date, r.time);
+  };
 
-            // ログインしていない時の画面
-            if (!user) {
-                return (
-                    <div className="flex flex-col items-center justify-center h-screen bg-slate-50">
-                        <div className="flex flex-col items-center mb-8">
-                            <span className="text-5xl font-black text-indigo-600 logo-text italic">K-STEP</span>
-                            <div className="h-1 w-12 bg-indigo-600 rounded-full mt-1"></div>
-                        </div>
-                        <button onClick={login} className="bg-white border px-8 py-3 rounded-full font-bold shadow-sm hover:shadow-md flex items-center gap-3 transition-all border-slate-200">
-                            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="20" />
-                            Googleでログイン
-                        </button>
-                    </div>
-                );
-            }
+  const changeDate = (records, newDate) => {
+    if (!newDate) return;
+    const batch = db.batch();
+    records.forEach(r => batch.set(col().doc(r.id), { date: newDate }, { merge: true }));
+    batch.commit();
+  };
 
-            // ログイン後のメイン画面
-            return (
-                <div className="flex flex-col h-screen overflow-hidden">
-                    {/* ヘッダーエリア */}
-                    <header className="bg-white border-b p-4 flex justify-between items-center shrink-0 shadow-sm z-50 relative">
-                        <div className="flex items-center gap-6">
-                            <div className="flex flex-col leading-none">
-                                <h1 className="text-2xl font-black text-indigo-600 logo-text italic tracking-tighter">K-STEP</h1>
-                                <span className="text-[8px] font-bold text-slate-400 tracking-widest ml-0.5">SELF-CARE</span>
-                            </div>
-                            <div className="flex items-center gap-2 bg-slate-50 p-1 rounded-lg border border-slate-100">
-                                <input type="month" value={currentMonth} onChange={e => setCurrentMonth(e.target.value)} className="bg-transparent px-2 font-bold text-sm outline-none text-slate-600" />
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            {/* ここにAI分析用コピーボタンを追加 */}
-                            <button onClick={handleExportNotebookLM} className="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg shadow-emerald-100 active:scale-95 transition-all hover:bg-emerald-700">AI分析用コピー</button>
-                            
-                            <button onClick={() => setIsConfigOpen(true)} className="text-slate-400 hover:text-slate-600 font-bold px-2 text-sm transition-colors">⚙ 設定</button>
-                            <button onClick={addRecordGroup} className="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg shadow-indigo-100 active:scale-95 transition-all hover:bg-indigo-700">＋ 今日を追加</button>
-                            <button onClick={logout} className="text-[10px] text-red-400 hover:text-red-500 underline ml-2">Logout</button>
-                        </div>
-                    </header>
+  const deleteRecord = r => { if (confirm(`${r.date} ${r.time} の記録を削除しますか？`)) col().doc(r.id).delete(); };
 
-                    {/* テーブルエリア */}
-                    <div className="table-container p-4">
-                        <div className="bg-white rounded-xl shadow-sm border border-slate-200 inline-block min-w-full">
-                            <table className="border-collapse text-[11px] w-max">
-                                <thead>
-                                    <tr className="bg-slate-800 text-white header-row-1">
-                                        <th className="sticky-col-1 bg-slate-800 p-2 border border-slate-700" rowSpan="2">日付</th>
-                                        <th className="sticky-col-2 bg-slate-800 p-2 border border-slate-700" rowSpan="2">時間</th>
-                                        <th className="p-1 border border-slate-700 text-center" colSpan={settings.conditions.length}>状態(1-5)</th>
-                                        <th className="p-1 border border-slate-700 bg-blue-900/50" colSpan={settings.goodSigns.length}>良好</th>
-                                        <th className="p-1 border border-slate-700 bg-amber-900/50" colSpan={settings.warningSigns.length}>注意</th>
-                                        <th className="p-1 border border-slate-700 bg-red-900/50" colSpan={settings.badSigns.length}>悪化</th>
-                                        <th className="p-1 border border-slate-700 bg-emerald-900/50" colSpan={settings.recoveryItems.length}>リカバリ</th>
-                                        <th className="p-2 border border-slate-700 min-w-[150px]" rowSpan="2">備考</th>
-                                        <th className="p-2 border border-slate-700" rowSpan="2"></th>
-                                    </tr>
-                                    <tr className="bg-slate-100 text-slate-600 header-row-2">
-                                        {settings.conditions.map(h => <th key={h} className="vertical-text p-1 border border-slate-300">{h}</th>)}
-                                        {settings.goodSigns.map(h => <th key={h} className="vertical-text p-1 border border-slate-300 text-blue-600">{h}</th>)}
-                                        {settings.warningSigns.map(h => <th key={h} className="vertical-text p-1 border border-slate-300 text-amber-600">{h}</th>)}
-                                        {settings.badSigns.map(h => <th key={h} className="vertical-text p-1 border border-slate-300 text-red-600">{h}</th>)}
-                                        {settings.recoveryItems.map(h => <th key={h} className="vertical-text p-1 border border-slate-300 text-emerald-600">{h}</th>)}
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {filteredRecords.map(r => (
-                                        <tr key={r.id} className="border-b border-slate-100">
-                                            <td className="sticky-col-1 p-1 border border-slate-100 bg-white">
-                                                <input type="date" value={r.date} onChange={e => updateRecord(r.id, 'date', e.target.value)} className="w-full outline-none bg-transparent" />
-                                            </td>
-                                            <td className="sticky-col-2 p-1 border border-slate-100 text-center font-bold bg-white">{r.time}</td>
-                                            {settings.conditions.map(h => (
-                                                <td key={h} className="border border-slate-100 text-center p-0">
-                                                    <select value={r.conditions?.[h] || ''} onChange={e => updateRecord(r.id, 'conditions', e.target.value, h)} className="w-full h-8 text-center outline-none bg-transparent font-bold appearance-none cursor-pointer">
-                                                        <option value="">-</option>{[1,2,3,4,5].map(v => <option key={v} value={v}>{v}</option>)}
-                                                    </select>
-                                                </td>
-                                            ))}
-                                            {settings.goodSigns.map(h => <td key={h} onClick={() => toggleSign(r.id, 'goodSigns', h)} className={`border border-slate-100 text-center cursor-pointer transition-colors ${r.goodSigns?.[h] ? 'bg-blue-50 text-blue-600 font-bold' : ''}`}>{r.goodSigns?.[h] ? '○' : ''}</td>)}
-                                            {settings.warningSigns.map(h => <td key={h} onClick={() => toggleSign(r.id, 'warningSigns', h)} className={`border border-slate-100 text-center cursor-pointer transition-colors ${r.warningSigns?.[h] ? 'bg-amber-50 text-amber-600 font-bold' : ''}`}>{r.warningSigns?.[h] ? '○' : ''}</td>)}
-                                            {settings.badSigns.map(h => <td key={h} onClick={() => toggleSign(r.id, 'badSigns', h)} className={`border border-slate-100 text-center cursor-pointer transition-colors ${r.badSigns?.[h] ? 'bg-red-50 text-red-600 font-bold' : ''}`}>{r.badSigns?.[h] ? '○' : ''}</td>)}
-                                            {settings.recoveryItems.map(h => <td key={h} onClick={() => toggleSign(r.id, 'recovery', h)} className={`border border-slate-100 text-center cursor-pointer transition-colors ${r.recovery?.[h] ? 'bg-emerald-50 text-emerald-600 font-bold' : ''}`}>{r.recovery?.[h] ? '○' : ''}</td>)}
-                                            <td className="p-1 border border-slate-100 bg-white">
-                                                <input type="text" value={r.note || ''} onChange={e => updateRecord(r.id, 'note', e.target.value)} className="w-full outline-none bg-transparent" placeholder="..." />
-                                            </td>
-                                            <td className="p-1 border border-slate-100 text-center bg-white">
-                                                <button onClick={() => deleteRecord(r.id)} className="text-slate-300 hover:text-red-500 transition-colors">✕</button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+  const addToday = () => {
+    const today = todayStr();
+    if (allRecords.some(r => r.date === today) && !confirm('今日の記録はすでにあります。もう一度 朝・昼・晩 を追加しますか？')) return;
+    const batch = db.batch();
+    const stamp = Date.now();
+    ['朝', '昼', '晩'].forEach(t => batch.set(col().doc(`${stamp}-${t}`), {
+      date: today, time: t, conditions: {}, goodSigns: {}, warningSigns: {}, badSigns: {}, recovery: {}, note: ''
+    }));
+    batch.commit().then(() => toast('今日の 朝・昼・晩 を追加しました'));
+    setCurrentMonth(today.slice(0, 7));
+  };
 
-                    {/* 設定モーダル */}
-                    {isConfigOpen && (
-                        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
-                            <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl border border-slate-200">
-                                <div className="p-6 border-b flex justify-between items-center bg-slate-50">
-                                    <h2 className="text-xl font-bold text-slate-700">項目設定</h2>
-                                    <button onClick={() => setIsConfigOpen(false)} className="text-2xl text-slate-400 hover:text-slate-600">×</button>
-                                </div>
-                                <div className="p-6 overflow-y-auto space-y-6">
-                                    {Object.entries({ conditions: '状態', goodSigns: '良好', warningSigns: '注意', badSigns: '悪化', recoveryItems: 'リカバリ' }).map(([key, label]) => (
-                                        <div key={key}>
-                                            <h3 className="font-bold mb-2 text-indigo-700 text-sm tracking-widest">{label}</h3>
-                                            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                                                {settings[key].map((item, idx) => (
-                                                    <div key={idx} className="flex gap-1 items-center bg-slate-50 p-1.5 rounded-lg border border-slate-200 shadow-sm">
-                                                        <input type="text" value={item} onChange={e => {
-                                                            const newItems = [...settings[key]];
-                                                            newItems[idx] = e.target.value;
-                                                            setSettings({...settings, [key]: newItems});
-                                                            db.collection("users").doc(user.uid).collection("config").doc("settings").set({...settings, [key]: newItems});
-                                                        }} className="flex-grow text-xs bg-transparent outline-none text-slate-600 font-medium" />
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                                <div className="p-4 border-t text-right bg-slate-50">
-                                    <button onClick={() => setIsConfigOpen(false)} className="bg-indigo-600 text-white px-8 py-2 rounded-lg font-bold shadow-md hover:bg-indigo-700 transition-all">保存して閉じる</button>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                </div>
-            );
-        }
+  const saveSettings = next => {
+    setSettings(next); setDialog(null);
+    settingsDoc().set(next).then(() => toast('項目を保存しました'));
+  };
 
-        // --- 4. 画面描画 ---
-        // 1. 描画先のHTML要素を取得
-const container = document.getElementById('root');
+  const login = () => auth.signInWithPopup(googleProvider).catch(e => alert(
+    e.code === 'auth/unauthorized-domain'
+      ? 'このアドレスはログインが許可されていません。Firebase コンソールの Authentication → 設定 → 承認済みドメイン に「localhost」を追加してください。'
+      : `ログインできませんでした（${e.code || e.message}）`));
+  const logout = () => { if (confirm('ログアウトしますか？')) auth.signOut(); };
 
-// 2. React 18のルートを作成
-const root = createRoot(container);
+  if (user === undefined) return null;
 
-// 3. アプリを描画
-root.render(<App />);
-    </script>
+  if (!user) {
+    return (
+      <main className="login">
+        <div className="login-inner">
+          <Logo size="lg" animate />
+          <p>朝・昼・晩に、いまの状態とサインを一つずつ。<br />小さな段差を、早めに見つけるための記録です。</p>
+          <button className="g-btn" onClick={login}>
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="20" height="20" alt="" />
+            Google でログイン
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  const [y, m] = currentMonth.split('-').map(Number);
+  const today = todayStr();
+  const isThisMonth = currentMonth === today.slice(0, 7);
+
+  return (
+    <div className="app">
+      <div className="topbar">
+        <Logo />
+        <nav className="month" aria-label="表示する月">
+          <button className="icon-btn" onClick={() => setCurrentMonth(shiftMonth(currentMonth, -1))} aria-label="前の月">‹</button>
+          <h2>{y}年{m}月</h2>
+          <button className="icon-btn" onClick={() => setCurrentMonth(shiftMonth(currentMonth, 1))} aria-label="次の月">›</button>
+          {!isThisMonth && <button className="today-link" onClick={() => setCurrentMonth(today.slice(0, 7))}>今月へ</button>}
+        </nav>
+        <div className="actions">
+          <button className="btn primary" onClick={addToday}>＋ 今日の記録</button>
+          <button className="btn" onClick={() => setDialog('export')}>AI 分析用 JSON</button>
+          <button className="btn ghost" onClick={() => setDialog('settings')}>項目設定</button>
+          <button className="btn ghost who" onClick={logout} title={`${user.email}（クリックでログアウト）`}>
+            {user.photoURL && <img src={user.photoURL} alt="" referrerPolicy="no-referrer" />}
+            <span>ログアウト</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="summary" aria-label="この月のまとめ">
+        <span>記録した日<b>{stats.days}</b>日</span>
+        <span><i className="dot" style={{ background: 'var(--warn)' }} />注意サイン<b>{stats.warn}</b>回</span>
+        <span><i className="dot" style={{ background: 'var(--bad)' }} />悪化サイン<b>{stats.bad}</b>回</span>
+        <span><i className="dot" style={{ background: 'var(--rec)' }} />リカバリ<b>{stats.rec}</b>回</span>
+      </div>
+
+      <div className="sheet">
+        {!settingsReady ? null : itemCount === 0 ? (
+          <div className="empty">
+            <h3>記録する項目がまだありません</h3>
+            <div>まず、朝・昼・晩に付けたい状態やサインを登録してください。登録した項目は自分にだけ表示されます。</div>
+            <button className="btn primary" onClick={() => setDialog('settings')}>項目を登録する</button>
+          </div>
+        ) : days.length === 0 ? (
+          <div className="empty">
+            <h3>{y}年{m}月の記録はまだありません</h3>
+            <div>「今日の記録」を押すと、朝・昼・晩の3行が追加されます。</div>
+            {isThisMonth && <button className="btn primary" onClick={addToday}>＋ 今日の記録</button>}
+          </div>
+        ) : (
+          <table className="grid">
+            <thead>
+              <tr className="r1">
+                <th className="col-date" rowSpan="2">日付</th>
+                <th className="col-time" rowSpan="2">時</th>
+                {settings.conditions.length > 0 && <th className="c-cond" colSpan={settings.conditions.length}>状態</th>}
+                {CATS.map(c => settings[c.key].length > 0 && <th key={c.key} className={`c-${c.cls}`} colSpan={settings[c.key].length}>{c.label}</th>)}
+                <th rowSpan="2" style={{ color: 'var(--muted)', borderBottomColor: 'var(--line-strong)', borderBottomWidth: 1 }}>備考</th>
+                <th rowSpan="2" style={{ borderBottomColor: 'var(--line-strong)', borderBottomWidth: 1 }}><span className="sr" /></th>
+              </tr>
+              <tr className="r2">
+                {settings.conditions.map(h => <th key={h} className="vt cond">{h}</th>)}
+                {CATS.map(c => settings[c.key].map(h => <th key={c.key + h} className="vt" style={{ color: c.color }}>{h}</th>))}
+              </tr>
+            </thead>
+            {days.map(([date, recs]) => {
+              const d = parseYmd(date);
+              return (
+                <tbody className="day" key={date}>
+                  {recs.map((r, i) => (
+                    <tr key={r.id}>
+                      {i === 0 && (
+                        <td className={`col-date date-cell ${date === today ? 'is-today' : ''}`} rowSpan={recs.length}>
+                          <div><span className="md">{d.getMonth() + 1}/{d.getDate()}</span><span className="wd">{WEEK[d.getDay()]}</span></div>
+                          <input type="date" value={date} onChange={e => changeDate(recs, e.target.value)} aria-label={`${date} の日付を変更`} />
+                        </td>
+                      )}
+                      <td className="col-time time-cell">{r.time}</td>
+                      {settings.conditions.map(h => {
+                        const v = r.conditions?.[h] || '';
+                        return (
+                          <td key={h}>
+                            <select className={`score v${v || 0}`} value={v} onChange={e => setCondition(r, h, e.target.value)} aria-label={`${r.date} ${r.time} ${h}`}>
+                              <option value="">–</option>{[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n}</option>)}
+                            </select>
+                          </td>
+                        );
+                      })}
+                      {CATS.map(c => settings[c.key].map(h => {
+                        const on = !!r[c.field]?.[h];
+                        return (
+                          <td key={c.key + h}>
+                            <button className={`stamp ${c.cls} ${on ? 'on' : ''}`} aria-pressed={on}
+                              aria-label={`${r.date} ${r.time} ${c.label}：${h}`} title={h}
+                              onClick={() => toggleSign(r, c.field, h, c.key)} />
+                          </td>
+                        );
+                      }))}
+                      <td className="note"><NoteCell value={r.note} onSave={v => updateField(r.id, { note: v })} /></td>
+                      <td><button className="del" onClick={() => deleteRecord(r)} aria-label={`${r.date} ${r.time} の記録を削除`}>✕</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              );
+            })}
+          </table>
+        )}
+      </div>
+
+      {dialog === 'settings' && <SettingsDialog settings={settings} onSave={saveSettings} onClose={() => setDialog(null)} />}
+      {dialog === 'export' && <ExportDialog records={allRecords} settings={settings} currentMonth={currentMonth} onClose={() => setDialog(null)} toast={toast} />}
+      {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
 </body>
 </html>
