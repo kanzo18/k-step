@@ -390,7 +390,12 @@ function App() {
   const toastTimer = useRef(null);
   const toast = msg => { setToastMsg(msg); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToastMsg(''), 2600); };
 
-  useEffect(() => auth.onAuthStateChanged(u => setUser(u)), []);
+  useEffect(() => {
+    const unsub = auth.onAuthStateChanged(u => setUser(u));
+    // ログイン状態の確認が返ってこない環境でも、ログイン画面は出す
+    const t = setTimeout(() => setUser(u => (u === undefined ? null : u)), 4000);
+    return () => { unsub(); clearTimeout(t); };
+  }, []);
 
   const col = () => db.collection('users').doc(user.uid).collection('records');
   const settingsDoc = () => db.collection('users').doc(user.uid).collection('config').doc('settings');
@@ -469,7 +474,7 @@ function App() {
       : `ログインできませんでした（${e.code || e.message}）`));
   const logout = () => { if (confirm('ログアウトしますか？')) auth.signOut(); };
 
-  if (user === undefined) return null;
+  if (user === undefined) return <main className="login"><Logo size="lg" /></main>;
 
   if (!user) {
     return (
